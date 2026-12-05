@@ -48,6 +48,7 @@ export function SpendingsBrowser({
       el.classList.remove("day-flash");
       void el.offsetWidth; // restart the animation
       el.classList.add("day-flash");
+      el.addEventListener("animationend", () => el.classList.remove("day-flash"), { once: true });
     }
     showDay();
     window.addEventListener("hashchange", showDay);
