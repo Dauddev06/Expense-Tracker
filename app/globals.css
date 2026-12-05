@@ -375,20 +375,41 @@ body {
   animation: toast-fade 3.5s ease forwards;
 }
 
-/* A day opened from the Dashboard chart glows briefly so you see where you landed */
+/* A day opened from the Dashboard chart: a clear indigo outline and tint
+   that pops in, pulses once, holds, then fades, so you see where you landed */
 @keyframes day-flash {
-  0%,
-  40% {
-    background-color: var(--color-brand-soft);
-    box-shadow: 0 0 0 8px var(--color-brand-soft);
+  0% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0 transparent;
+    outline-color: transparent;
+  }
+  12%,
+  75% {
+    background-color: color-mix(in oklab, var(--color-brand) 9%, transparent);
+    box-shadow:
+      0 0 0 8px color-mix(in oklab, var(--color-brand) 9%, transparent),
+      0 10px 30px -6px color-mix(in oklab, var(--color-brand) 35%, transparent);
+    outline-color: var(--color-brand);
+  }
+  30% {
+    box-shadow:
+      0 0 0 8px color-mix(in oklab, var(--color-brand) 9%, transparent),
+      0 12px 44px 0 color-mix(in oklab, var(--color-brand) 45%, transparent);
   }
   100% {
     background-color: transparent;
     box-shadow: 0 0 0 8px transparent;
+    outline-color: transparent;
   }
 }
 .day-flash {
-  animation: day-flash 1.6s ease-out;
+  outline: 2px solid transparent;
+  outline-offset: 8px;
+  animation: day-flash 2.8s ease-out;
+}
+.day-flash .group-label {
+  @apply text-brand-ink;
+  transition: color 0.3s;
 }
 
 /* Pop-ups slide up a little as they open */
