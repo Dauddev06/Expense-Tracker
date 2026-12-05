@@ -201,10 +201,14 @@ body {
   @apply bg-brand/20;
 }
 
-/* A clear outline on whatever has keyboard focus (Tab key users) */
-:focus-visible {
-  outline: 3px solid var(--brand-ink);
-  outline-offset: 2px;
+/* A clear outline on whatever has keyboard focus (Tab key users).
+   In the base layer so a field with its own focus ring (outline-none:
+   inputs, the search box) can turn it off instead of showing two borders. */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--brand-ink);
+    outline-offset: 2px;
+  }
 }
 
 /* ==========================================================================

@@ -106,8 +106,18 @@ export function SpendingsBrowser({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search, e.g. “lunch” or “> 5000”"
-          className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-faint"
+          className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:appearance-none"
         />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery("")}
+            aria-label="Clear search"
+            className="-mr-1.5 flex size-8 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink"
+          >
+            <Icon name="x" className="size-4" />
+          </button>
+        )}
       </label>
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter and order">
