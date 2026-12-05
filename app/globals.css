@@ -375,6 +375,22 @@ body {
   animation: toast-fade 3.5s ease forwards;
 }
 
+/* A day opened from the Dashboard chart glows briefly so you see where you landed */
+@keyframes day-flash {
+  0%,
+  40% {
+    background-color: var(--color-brand-soft);
+    box-shadow: 0 0 0 8px var(--color-brand-soft);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+.day-flash {
+  animation: day-flash 1.6s ease-out;
+}
+
 /* Pop-ups slide up a little as they open */
 @keyframes sheet-up {
   from {
