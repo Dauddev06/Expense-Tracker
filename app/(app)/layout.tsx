@@ -34,7 +34,7 @@ export default async function AppLayout({
     <ToastProvider>
       <AccountsProvider accounts={accounts}>
         {/* --nav-space: height of the phone tab bar, so sticky Save buttons sit just above it */}
-        <div className="flex flex-1 flex-col [--nav-space:4rem] lg:pl-64 lg:[--nav-space:0px]">
+        <div className="flex flex-1 flex-col [--nav-space:5.5rem] lg:pl-64 lg:[--nav-space:0px]">
           {/* Laptop: a sidebar on the left */}
           <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-line bg-sidebar lg:flex">
             <Link href="/home" className="mx-3 mt-4 mb-5 rounded-xl px-2 py-1" aria-label="Pocket Manager, go to Dashboard">
@@ -56,7 +56,7 @@ export default async function AppLayout({
           </aside>
 
           {/* Phones and tablets: a top bar (the tabs are at the bottom) */}
-          <header className="sticky top-0 z-20 border-b border-line-soft bg-surface/85 backdrop-blur-lg lg:hidden">
+          <header className="sticky top-0 z-20 bg-canvas/85 backdrop-blur-lg lg:hidden">
             <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">
               <Link href="/home" className="shrink-0 rounded-xl" aria-label="Pocket Manager, go to Dashboard">
                 <Brand />
@@ -67,11 +67,11 @@ export default async function AppLayout({
             </div>
           </header>
 
-          {/* pb-32 on phones keeps content clear of the tab bar and + button */}
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 pb-32 sm:px-6 sm:pt-8 lg:px-10 lg:pb-16">
+          {/* pb-36 on phones keeps content clear of the floating tab bar */}
+          <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-3 pb-36 sm:px-6 sm:pt-8 lg:px-10 lg:pb-16">
             {children}
           </main>
-          <FabMenu />
+          <FabMenu placement="corner" />
           <BottomNav />
         </div>
       </AccountsProvider>

@@ -35,7 +35,7 @@ export function AccountPicker({ label, value, onChange, onBlur, options, balance
               aria-pressed={selected}
               onClick={() => onChange(option)}
               onBlur={onBlur}
-              className={`chip flex-col gap-1 px-1 py-2.5 ${selected ? "chip-selected" : ""}`}
+              className={`chip flex-col gap-1 rounded-2xl px-1 py-2.5 ${selected ? "chip-selected" : ""}`}
             >
               <span className="flex max-w-full items-center gap-1.5 truncate whitespace-nowrap">
                 <Icon name={account.icon} className="size-4" />

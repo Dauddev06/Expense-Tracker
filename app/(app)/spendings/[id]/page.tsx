@@ -7,6 +7,7 @@ import { isUuid } from "@/lib/spending-input";
 import { formatMoney } from "@/lib/constants";
 import { getAccount } from "@/lib/accounts";
 import { friendlyDate, todayString } from "@/lib/dates";
+import { categoryInfo } from "@/lib/categories";
 import { ConfirmAction } from "@/components/confirm-action";
 import { IconTile } from "@/components/icons";
 import { BackLink } from "@/components/page-header";
@@ -39,7 +40,7 @@ export default async function SpendingDetailPage({
           </div>
         </div>
 
-        <p className="text-4xl font-semibold tracking-tight money-out">−{formatMoney(spending.amount)}</p>
+        <p className="amount text-4xl money-out">−{formatMoney(spending.amount)}</p>
 
         <dl className="grid grid-cols-2 gap-4 rounded-xl bg-surface-2 p-4 text-sm sm:grid-cols-3">
           <div>
@@ -47,10 +48,14 @@ export default async function SpendingDetailPage({
             <dd className="font-medium text-ink">{friendlyDate(spending.spentOn, todayString())}</dd>
           </div>
           <div>
+            <dt className="text-muted">Category</dt>
+            <dd className="font-medium text-ink">{categoryInfo(spending.category).label}</dd>
+          </div>
+          <div>
             <dt className="text-muted">Paid from</dt>
             <dd className="font-medium text-ink">{account.label}</dd>
           </div>
-          <div className="col-span-2 sm:col-span-1">
+          <div className="col-span-2 sm:col-span-3">
             <dt className="text-muted">Note</dt>
             <dd className="font-medium text-ink">{spending.note ?? "None"}</dd>
           </div>

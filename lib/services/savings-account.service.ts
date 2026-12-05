@@ -138,6 +138,13 @@ export async function updateSavingsAccount(
     if (input.startingAmount !== null) {
       // Replace its starting amount (like the starting balances of Current etc.)
       const ledger = m.getRepository<LedgerEntry>("LedgerEntry");
+      // Keep the original date, so earlier months keep their starting money
+      const [first] = await ledger.find({
+        where: { userId, type: "opening", toAccount: key as ExtraSavingsId },
+        order: { occurredOn: "ASC" },
+        take: 1,
+      });
+      const occurredOn = first?.occurredOn ?? todayString();
       await ledger.delete({ userId, type: "opening", toAccount: key as ExtraSavingsId });
       if (input.startingAmount > 0) {
         await ledger.insert({
@@ -146,7 +153,7 @@ export async function updateSavingsAccount(
           amount: input.startingAmount,
           fromAccount: null,
           toAccount: key as ExtraSavingsId,
-          occurredOn: todayString(),
+          occurredOn,
           note: null,
         });
       }
@@ -188,6 +195,17 @@ export async function closeSavingsAccount(userId: string, key: string): Promise<
     // If income was being saved into it, save into the built-in Savings instead
     await m.query(
       `UPDATE user_settings SET "savingsAccount" = 'savings' WHERE "userId" = $1 AND "savingsAccount" = $2`,
+      [userId, key],
+    );
+    // Repeating and still-to-pay expenses paid from it move to Savings too,
+    // otherwise "Mark as paid" would fail on an account that is gone.
+    await m.query(
+      `UPDATE recurring_expenses SET account = 'savings' WHERE "userId" = $1 AND account = $2`,
+      [userId, key],
+    );
+    await m.query(
+      `UPDATE planned_expenses SET account = 'savings'
+        WHERE "userId" = $1 AND account = $2 AND status IN ('pending', 'skipped')`,
       [userId, key],
     );
     return true;

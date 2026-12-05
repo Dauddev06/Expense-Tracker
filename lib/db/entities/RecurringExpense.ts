@@ -52,6 +52,13 @@ export class RecurringExpense {
   @Column({ type: "varchar", length: 7 })
   startChapter!: string;
 
+  // Set when the schedule changes (new frequency, or resumed after a pause):
+  // no occurrences are created for days BEFORE it, so an edit on the 20th
+  // doesn't suddenly add items that were "due" on the 8th and 15th.
+  // null = no limit (the whole startChapter month counts).
+  @Column({ type: "date", nullable: true })
+  scheduleFrom!: string | null;
+
   @Index()
   @Column({ type: "uuid" })
   userId!: string;

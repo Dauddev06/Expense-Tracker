@@ -45,8 +45,8 @@ function readBasics(b: Record<string, unknown>, fieldErrors: FieldErrors) {
   if (title.length > 120) fieldErrors.title = ["Keep it under 120 characters"];
   const amountProblem = amountError(amount);
   if (amountProblem) fieldErrors.amount = [amountProblem];
-  // Categories were removed from the app; the database column gets "other"
-  return { title, amount, category: "other", account };
+  // Expected expenses are bills: paying one counts under the "Bills" budget.
+  return { title, amount, category: "bills", account };
 }
 
 export type ExpectedInput = {

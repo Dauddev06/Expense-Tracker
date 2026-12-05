@@ -41,11 +41,10 @@ export function PendingList({
         return (
           <OptimisticItem key={item.id} className="py-3">
             <div className="flex items-start gap-3">
-              <IconTile name="calendar" tone="bg-brand-soft text-brand-ink" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-3">
                   <p className="row-title">{item.title}</p>
-                  <p className="font-semibold whitespace-nowrap text-ink tabular-nums">
+                  <p className="amount text-ink">
                     {formatMoney(item.amount)}
                   </p>
                 </div>
@@ -70,7 +69,7 @@ export function PendingList({
                 </div>
               </div>
             </div>
-            <div className="mt-3 flex flex-wrap gap-2 sm:pl-13">
+            <div className="mt-3 flex flex-wrap gap-2">
               <MarkPaidButton item={item} balances={balances} />
               {!compact && (
                 <>

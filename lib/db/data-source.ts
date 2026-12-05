@@ -7,7 +7,8 @@ import { DataSource, type DataSourceOptions, type Repository } from "typeorm";
 // (driver: pg, below) makes sure it is always included.
 import pg from "pg";
 import { User } from "./entities/Users";
-import { Session } from "./entities/Session";
+import { LoginAttempt } from "./entities/LoginAttempt";
+import { RefreshToken } from "./entities/RefreshToken";
 import { Spending } from "./entities/Spendings";
 import { LedgerEntry } from "./entities/LedgerEntry";
 import { Income } from "./entities/Income";
@@ -17,6 +18,8 @@ import { PlannedExpense } from "./entities/PlannedExpense";
 import { Loan } from "./entities/Loan";
 import { LoanPayment } from "./entities/LoanPayment";
 import { SavingsAccount } from "./entities/SavingsAccount";
+import { Budget } from "./entities/Budget";
+import { SavingsGoal } from "./entities/SavingsGoal";
 
 type PostgresOptions = Extract<DataSourceOptions, { type: "postgres" }>;
 
@@ -57,7 +60,8 @@ export function buildDataSourceOptions(): PostgresOptions {
     uuidExtension: "pgcrypto",
     entities: [
       User,
-      Session,
+      LoginAttempt,
+      RefreshToken,
       Spending,
       LedgerEntry,
       Income,
@@ -67,11 +71,20 @@ export function buildDataSourceOptions(): PostgresOptions {
       Loan,
       LoanPayment,
       SavingsAccount,
+      Budget,
+      SavingsGoal,
     ],
     // synchronize: TypeORM looks at your entity classes and creates/alters the
     // tables to match. Great while learning, DANGEROUS in production (it can
     // drop columns). Production uses migrations instead (pnpm db:migrate).
-    synchronize: process.env.NODE_ENV !== "production",
+    // OFF unless you ask for it with DB_SYNC=true (only in your local
+    // .env.local), and never in production or with DATABASE_URL (= the
+    // hosted database). That way running the app or a script against the
+    // hosted database can't change its tables by accident.
+    synchronize:
+      process.env.DB_SYNC === "true" &&
+      !process.env.DATABASE_URL &&
+      process.env.NODE_ENV !== "production",
     logging: false,
   };
 }
@@ -104,7 +117,8 @@ export async function getDataSource(): Promise<DataSource> {
 // Every entity, by name. Used to give getRepo() proper types.
 export type Entities = {
   User: User;
-  Session: Session;
+  LoginAttempt: LoginAttempt;
+  RefreshToken: RefreshToken;
   Spending: Spending;
   LedgerEntry: LedgerEntry;
   Income: Income;
@@ -114,6 +128,8 @@ export type Entities = {
   Loan: Loan;
   LoanPayment: LoanPayment;
   SavingsAccount: SavingsAccount;
+  Budget: Budget;
+  SavingsGoal: SavingsGoal;
 };
 
 // Get a repository by entity NAME (a string), not by class.

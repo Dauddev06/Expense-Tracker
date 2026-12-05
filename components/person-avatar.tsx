@@ -1,11 +1,20 @@
-// A round badge with the first letter of a name, e.g. "A" for Ali.
-export function PersonAvatar({ name, tone }: { name: string; tone: string }) {
+// A round badge with someone's initials, e.g. "AR" for Ali Raza.
+export function PersonAvatar({ name, tone, size = "md" }: { name: string; tone: string; size?: "md" | "lg" }) {
+  const initials =
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((word) => word.charAt(0).toUpperCase())
+      .join("") || "?";
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${tone}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold ${
+        size === "lg" ? "size-11 text-[15px]" : "size-10 text-sm"
+      } ${tone}`}
     >
-      {name.trim().charAt(0).toUpperCase() || "?"}
+      {initials}
     </span>
   );
 }

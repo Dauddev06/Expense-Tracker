@@ -1,5 +1,5 @@
 // ⚠️ TEMPORARY (until Zod in Step 6). Parsers for income and settings.
-import { currentChapter, isChapter, isDateString, isFutureDate } from "@/lib/dates";
+import { chapterStart, currentChapter, isChapter, isDateString, isFutureDate } from "@/lib/dates";
 import { isSavingsAccount } from "@/lib/accounts";
 import {
   FUTURE_DAY_MESSAGE,
@@ -62,6 +62,8 @@ export function parseIncomeInput(body: unknown): ParseResult<IncomeInput> {
     fieldErrors.receivedOn = ["Pick the day you received it"];
   else if (received && isFutureDate(receivedOn as string))
     fieldErrors.receivedOn = [FUTURE_DAY_MESSAGE];
+  else if (received && isChapter(chapter) && (receivedOn as string) < chapterStart(chapter))
+    fieldErrors.receivedOn = ["It can't be received before its month starts"];
 
   return finish(fieldErrors, {
     chapter: chapter as string,
