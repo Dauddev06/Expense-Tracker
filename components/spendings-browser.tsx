@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { SpendingDTO } from "@/lib/services/spending.service";
 import { accountLabel, type AccountInfo } from "@/lib/accounts";
 import { categoryInfo } from "@/lib/categories";
@@ -37,6 +37,23 @@ export function SpendingsBrowser({
   today: string;
   yesterday: string;
 }) {
+  // Opened from a bar of the Dashboard chart (/spendings#day-2026-12-04):
+  // scroll to that day and make it glow for a moment.
+  useEffect(() => {
+    function showDay() {
+      if (!window.location.hash.startsWith("#day-")) return;
+      const el = document.getElementById(window.location.hash.slice(1));
+      if (!el) return;
+      el.scrollIntoView({ block: "start" });
+      el.classList.remove("day-flash");
+      void el.offsetWidth; // restart the animation
+      el.classList.add("day-flash");
+    }
+    showDay();
+    window.addEventListener("hashchange", showDay);
+    return () => window.removeEventListener("hashchange", showDay);
+  }, []);
+
   const [query, setQuery] = useState("");
   const [account, setAccount] = useState<string | null>(null);
   const [category, setCategory] = useState<string | null>(null);
@@ -150,7 +167,11 @@ export function SpendingsBrowser({
         <p className="card text-center text-muted">Nothing matches. Try another word or filter.</p>
       ) : (
         groups.map((group) => (
-          <section key={group.day ?? "all"} aria-label={group.day ? dayHeading(group.day, today, yesterday) : "Biggest first"}>
+          <section
+            key={group.day ?? "all"}
+            id={group.day ? `day-${group.day}` : undefined}
+            className="scroll-mt-20 rounded-2xl"
+            aria-label={group.day ? dayHeading(group.day, today, yesterday) : "Biggest first"}>
             {group.day && (
               <h2 className="group-label mb-2">
                 <span>{dayHeading(group.day, today, yesterday)}</span>

@@ -1,9 +1,16 @@
+import Link from "next/link";
 import { formatMoney } from "@/lib/constants";
 
 // A bar per day of the month: how much was spent that day.
 // Today's bar is in the brand colour; days still to come are faint stubs.
+// Tapping a day with spending opens the Spendings page at that day.
 // Plain HTML + CSS (no chart library). The numbers are also in a visually
 // hidden table, so screen readers get them as data.
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function chapterMonth(chapter: string) {
+  return MONTHS[Number(chapter.slice(5, 7)) - 1];
+}
+
 export function SpendChart({
   days,
   chapter,
@@ -21,18 +28,35 @@ export function SpendChart({
 
   return (
     <div>
-      <div className="flex h-28 items-end gap-[3px]" aria-hidden="true">
+      <div className="flex h-28 items-end gap-[3px]">
         {days.map((amount, i) => {
           const future = isThisMonth && i > todayIndex;
           const height = future ? 4 : Math.max((amount / max) * 100, amount > 0 ? 6 : 3);
           const tone = i === todayIndex ? "bg-brand" : future ? "bg-line-soft" : amount > 0 ? "bg-brand/30" : "bg-tile";
-          return (
-            <div
-              key={i}
-              className={`flex-1 rounded-[4px] ${tone}`}
+          const bar = (
+            <span
+              className={`block w-full rounded-[4px] transition ${tone}`}
               style={{ height: future ? "4px" : `${height}%` }}
-              title={`${i + 1}: ${formatMoney(amount)}`}
             />
+          );
+          if (future || amount <= 0) {
+            return (
+              <div key={i} aria-hidden="true" className="flex h-full flex-1 items-end">
+                {bar}
+              </div>
+            );
+          }
+          const day = `${chapter}-${String(i + 1).padStart(2, "0")}`;
+          return (
+            <Link
+              key={i}
+              href={`/spendings${isThisMonth ? "" : `?chapter=${chapter}`}#day-${day}`}
+              aria-label={`${i + 1} ${chapterMonth(chapter)}: ${formatMoney(amount)} spent. See that day.`}
+              title={`${i + 1}: ${formatMoney(amount)}`}
+              className="flex h-full flex-1 items-end rounded-[4px] outline-offset-2 transition hover:opacity-75"
+            >
+              {bar}
+            </Link>
           );
         })}
       </div>
