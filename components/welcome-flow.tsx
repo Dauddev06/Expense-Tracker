@@ -8,7 +8,13 @@ import { OpeningBalancesForm } from "@/components/opening-balances-form";
 import { SettingsForm } from "@/components/settings-form";
 import { IncomeForm } from "@/components/income-form";
 
-type Props = { name: string; chapter: string; sadqaPercent: number };
+type Props = {
+  name: string;
+  chapter: string;
+  sadqaPercent: number;
+  initialStep?: 1 | 2 | 3; // > 1 when the page was reloaded in the middle of the flow
+  initialBalances?: Balances;
+};
 
 const HELP: Record<string, string> = {
   current: "your main bank account",
@@ -18,10 +24,16 @@ const HELP: Record<string, string> = {
 const ACCOUNT_HELP = ACCOUNTS.filter((a) => a.value in HELP).map((a) => ({ ...a, help: HELP[a.value] }));
 
 // First-time setup in 3 short steps, then on to the Dashboard.
-export function WelcomeFlow({ name, chapter, sadqaPercent: initialPercent }: Props) {
+export function WelcomeFlow({ name, chapter, sadqaPercent: initialPercent, initialStep = 1, initialBalances }: Props) {
   const router = useRouter();
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [balances, setBalances] = useState<Balances>(EMPTY_BALANCES);
+  const [step, setStepState] = useState<1 | 2 | 3>(initialStep);
+  const [balances, setBalances] = useState<Balances>(initialBalances ?? EMPTY_BALANCES);
+
+  // Remember the step in the URL, so a reload comes back to it
+  function setStep(next: 2 | 3) {
+    setStepState(next);
+    router.replace(`/welcome?step=${next}`, { scroll: false });
+  }
   const [sadqaPercent, setSadqaPercent] = useState(initialPercent);
 
   function finish() {

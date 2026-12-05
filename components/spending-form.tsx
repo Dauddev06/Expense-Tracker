@@ -18,6 +18,8 @@ import { usePrefetch } from "@/components/form/use-prefetch";
 import { useToast } from "@/components/toast";
 import { AmountField, amountRules } from "@/components/form/amount-field";
 import { AccountPicker } from "@/components/form/account-picker";
+import { CategoryPicker } from "@/components/form/category-picker";
+import { isCategory, type CategoryId } from "@/lib/categories";
 import { DateField } from "@/components/form/date-field";
 import { EffectPreview } from "@/components/form/effect-preview";
 import { FormError } from "@/components/form/form-error";
@@ -29,13 +31,14 @@ export type SpendingFormValues = {
   spentOn: string;
   note: string;
   account: SpendingAccount;
+  category: CategoryId;
 };
 
 type Props = {
   // "create" -> POST /api/spendings, "edit" -> PATCH /api/spendings/:id
   mode: "create" | "edit";
   spendingId?: string;
-  defaultValues?: SpendingFormValues;
+  defaultValues?: Omit<SpendingFormValues, "category"> & { category: string };
   balances: Balances; // current balances, shown under each account chip
   presetAccount?: string; // e.g. "pocket" when you start from the Pocket page
 };
@@ -59,12 +62,15 @@ export function SpendingForm({ mode, spendingId, defaultValues, balances, preset
     getValues,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<SpendingFormValues>({
-    defaultValues: defaultValues ?? {
+    defaultValues: defaultValues
+      ? { ...defaultValues, category: isCategory(defaultValues.category) ? defaultValues.category : "other" }
+      : {
       title: "",
       amount: undefined as unknown as number, // empty input to start with
       spentOn: today,
       note: "",
       account: isSpendingAccount(presetAccount) && options.includes(presetAccount) ? presetAccount : "current",
+      category: "other",
     },
   });
 
@@ -115,13 +121,20 @@ export function SpendingForm({ mode, spendingId, defaultValues, balances, preset
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
       <FormError message={serverError} />
 
+      <AmountField
+        id="amount"
+        label="How much?"
+        autoFocus
+        registration={register("amount", amountRules())}
+        error={errors.amount?.message}
+      />
+
       <div>
         <label htmlFor="title" className="label">
           What did you spend on?
         </label>
         <input
           id="title"
-          autoFocus
           className={`input ${errors.title ? "input-error" : ""}`}
           placeholder="e.g. Lunch with friends"
           {...register("title", {
@@ -132,11 +145,13 @@ export function SpendingForm({ mode, spendingId, defaultValues, balances, preset
         {errors.title && <p className="error-text">{errors.title.message}</p>}
       </div>
 
-      <AmountField
-        id="amount"
-        label="How much?"
-        registration={register("amount", amountRules())}
-        error={errors.amount?.message}
+      <Controller
+        name="category"
+        control={control}
+        rules={{ required: "Pick a category" }}
+        render={({ field }) => (
+          <CategoryPicker value={field.value} onChange={field.onChange} error={errors.category?.message} />
+        )}
       />
 
       {/* Account chips: a CUSTOM component, so we use <Controller> instead of register */}

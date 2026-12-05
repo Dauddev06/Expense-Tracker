@@ -4,6 +4,8 @@ import { Icon, IconTile, type IconName } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 
 const LINKS: { href: string; label: string; icon: IconName; hint: string }[] = [
+  { href: "/accounts", label: "Accounts", icon: "bank", hint: "Balances, move money, give Sadqa" },
+  { href: "/insights", label: "Budgets & insights", icon: "chart", hint: "Safe to spend, budgets, savings goals" },
   { href: "/income", label: "Income", icon: "banknote", hint: "Salary and other money you earn" },
   { href: "/loans", label: "Loans", icon: "users", hint: "Money you lent or borrowed" },
   { href: "/settings", label: "Settings", icon: "settings", hint: "Sadqa %, starting balances" },

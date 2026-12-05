@@ -9,9 +9,10 @@ export const NAV_LINKS: { href: string; label: string; icon: IconName }[] = [
   { href: "/home", label: "Dashboard", icon: "home" },
   { href: "/accounts", label: "Accounts", icon: "bank" },
   { href: "/spendings", label: "Spendings", icon: "receipt" },
-  { href: "/expected", label: "Expected", icon: "calendar" },
+  { href: "/expected", label: "Bills & expected", icon: "calendar" },
   { href: "/income", label: "Income", icon: "banknote" },
   { href: "/loans", label: "Loans", icon: "users" },
+  { href: "/insights", label: "Budgets & insights", icon: "chart" },
   { href: "/settings", label: "Settings", icon: "settings" },
 ];
 
@@ -34,7 +35,7 @@ export function NavLinks() {
             key={link.href}
             href={link.href}
             aria-current={active ? "page" : undefined}
-            className={`relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition ${
+            className={`relative flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition ${
               active ? "bg-brand-soft text-brand-ink" : "text-ink-2 hover:bg-tile"
             }`}
           >

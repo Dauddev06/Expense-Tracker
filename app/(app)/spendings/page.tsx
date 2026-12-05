@@ -4,13 +4,11 @@ import { getCurrentUser } from "@/lib/session";
 import { listSpendings } from "@/lib/services/spending.service";
 import { getAllAccountNames } from "@/lib/services/savings-account.service";
 import { formatMoney } from "@/lib/constants";
-import { accountLabel } from "@/lib/accounts";
-import { chapterLabel, friendlyDate, readChapterParam, todayString } from "@/lib/dates";
+import { addDays, chapterLabel, readChapterParam, todayString } from "@/lib/dates";
 import { ChapterNav } from "@/components/chapter-nav";
 import { EmptyState } from "@/components/empty-state";
-import { IconTile } from "@/components/icons";
-import { PageHeader } from "@/components/page-header";
-
+import { CategoryDonut } from "@/components/category-donut";
+import { SpendingsBrowser } from "@/components/spendings-browser";
 
 export const metadata = { title: "Spendings" };
 export default async function SpendingsPage({ searchParams }: PageProps<"/spendings">) {
@@ -28,19 +26,19 @@ export default async function SpendingsPage({ searchParams }: PageProps<"/spendi
   const total = spendings.reduce((sum, s) => sum + s.amount, 0);
   const today = todayString();
 
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Spendings"
-        description="Everything you paid for, month by month."
-        action={
-          <Link href="/spendings/new" className="btn-primary">
-            Add spending
-          </Link>
-        }
-      />
+  // Totals per category for the ring (biggest first)
+  const byCategory = new Map<string, number>();
+  for (const s of spendings) byCategory.set(s.category, (byCategory.get(s.category) ?? 0) + s.amount);
+  const totals = [...byCategory.entries()]
+    .map(([category, sum]) => ({ category, total: sum }))
+    .sort((a, b) => b.total - a.total);
 
-      <ChapterNav chapter={chapter} basePath="/spendings" />
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="page-title">Spendings</h1>
+        <ChapterNav chapter={chapter} basePath="/spendings" />
+      </div>
 
       {spendings.length === 0 ? (
         <EmptyState
@@ -50,35 +48,27 @@ export default async function SpendingsPage({ searchParams }: PageProps<"/spendi
           actionLabel="Add a spending"
         />
       ) : (
-        <section className="card" aria-labelledby="list-title">
-          <div className="card-header">
-            <h2 id="list-title" className="card-title">
-              {spendings.length === 1 ? "1 spending" : `${spendings.length} spendings`}
-            </h2>
-            <p className="font-semibold money-out">{formatMoney(total)} spent</p>
-          </div>
-          <ul className="-my-3 divide-y divide-line-soft">
-            {spendings.map((s) => {
-              return (
-                <li key={s.id}>
-                  {/* Each row links to the DYNAMIC route /spendings/[id] */}
-                  <Link href={`/spendings/${s.id}`} className="list-row -mx-2 rounded-xl px-2 hover:bg-surface-2">
-                    <IconTile name="receipt" tone="bg-negative-soft text-negative" />
-                    <span className="min-w-0 flex-1">
-                      <span className="row-title block truncate">{s.title}</span>
-                      <span className="row-meta block">
-                        {friendlyDate(s.spentOn, today)} · from {accountLabel(s.account, accounts)}
-                      </span>
-                    </span>
-                    <span className="font-semibold whitespace-nowrap money-out">
-                      −{formatMoney(s.amount)}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+        <>
+          <section className="card" aria-labelledby="split-title">
+            <div className="mb-4 flex items-baseline justify-between gap-3">
+              <h2 id="split-title" className="card-title">
+                Where it went
+              </h2>
+              <Link href="/insights" className="text-sm font-medium text-brand-ink hover:underline">
+                Budgets
+              </Link>
+            </div>
+            {totals.length === 1 && totals[0].category === "other" ? (
+              <p className="text-sm text-muted">
+                {formatMoney(total)} spent. Pick a category when you add a spending to see where your money goes.
+              </p>
+            ) : (
+              <CategoryDonut totals={totals} />
+            )}
+          </section>
+
+          <SpendingsBrowser spendings={spendings} accounts={accounts} today={today} yesterday={addDays(today, -1)} />
+        </>
       )}
     </div>
   );

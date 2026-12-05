@@ -162,8 +162,16 @@ export async function setOpeningBalances(
 ): Promise<OpeningInput> {
   return moneyTransaction(userId, async (m) => {
     const repo = m.getRepository<LedgerEntry>("LedgerEntry");
+    // Keep the date the user STARTED on. Re-dating the rows to today would
+    // take the starting money out of every earlier month, so those months
+    // would suddenly show negative balances.
+    const existing = await repo.find({
+      where: { userId, type: "opening", toAccount: In(BUILTIN_ACCOUNT_IDS) },
+      order: { occurredOn: "ASC" },
+      take: 1,
+    });
+    const occurredOn = existing[0]?.occurredOn ?? todayString();
     await repo.delete({ userId, type: "opening", toAccount: In(BUILTIN_ACCOUNT_IDS) });
-    const occurredOn = todayString();
     await repo.save(
       BUILTIN_ACCOUNT_IDS.map((account) =>
         repo.create({

@@ -33,6 +33,7 @@ export default async function EditSpendingPage({
           spentOn: spending.spentOn,
           note: spending.note ?? "",
           account: spending.account,
+          category: spending.category,
         }}
       />
     </FormCard>

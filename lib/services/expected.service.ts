@@ -80,10 +80,15 @@ function toRecurringDTO(r: RecurringExpense): RecurringDTO {
   };
 }
 
-// Creates this month's occurrences of every active repeating expense that
+// Creates a month's occurrences of every active repeating expense that
 // has started by then. Safe to call on every page load ("idempotent"):
 // the unique (recurringExpenseId, dueDate) constraint + ON CONFLICT DO
 // NOTHING means rows that already exist are simply skipped.
+//
+// Only for THIS month and later. A past month is never filled in after the
+// fact: the template may have changed since (new frequency, paused...), and
+// back-filling with today's settings would invent bills that were never due.
+// Days before a template's scheduleFrom are skipped for the same reason.
 //
 // ONE SQL statement reads the templates AND inserts the rows. (Reading them
 // first and inserting after would be two trips to the database, and on a
@@ -92,12 +97,12 @@ function toRecurringDTO(r: RecurringExpense): RecurringDTO {
 // ($2::varchar tells Postgres the type of $2: it is used in two places and
 // can't guess on its own.)
 export async function ensureChapterOccurrences(userId: string, chapter: string): Promise<void> {
+  if (chapter < currentChapter()) return;
   const ds = await getDataSource();
   await ds.query(
     `INSERT INTO planned_expenses
        ("userId", chapter, title, amount, category, account, "dueDate", status, "recurringExpenseId")
-     SELECT r."userId", $2::varchar, r.title, r.amount, r.category, r.account,
-            to_date($2::varchar || '-' || lpad(day::text, 2, '0'), 'YYYY-MM-DD'), 'pending', r.id
+     SELECT r."userId", $2::varchar, r.title, r.amount, r.category, r.account, d.due, 'pending', r.id
        FROM recurring_expenses r
        CROSS JOIN LATERAL unnest(
          CASE r.frequency
@@ -106,7 +111,11 @@ export async function ensureChapterOccurrences(userId: string, chapter: string):
            ELSE ARRAY[${DUE_DAYS.monthly.join(", ")}]
          END
        ) AS day
+       CROSS JOIN LATERAL (
+         SELECT to_date($2::varchar || '-' || lpad(day::text, 2, '0'), 'YYYY-MM-DD') AS due
+       ) d
       WHERE r."userId" = $1 AND r.active AND r."startChapter" <= $2::varchar
+        AND (r."scheduleFrom" IS NULL OR d.due >= r."scheduleFrom")
      ON CONFLICT ("recurringExpenseId", "dueDate") DO NOTHING`,
     [userId, chapter],
   );
@@ -190,37 +199,40 @@ export async function createExpected(userId: string, input: ExpectedInput): Prom
 }
 
 // Edit ONE occurrence (only while it is still to pay).
+// Inside moneyTransaction (the per-user lock), so it can't run at the same
+// moment as "Mark as paid" and change an item that has just been paid.
 export async function updatePlanned(
   userId: string,
   id: string,
   input: PlannedEditInput,
 ): Promise<PlannedDTO | null> {
-  const repo = await getRepo("PlannedExpense");
-  const row = await repo.findOne({ where: { id, userId, status: In(["pending", "done"]) } });
-  if (!row) return null;
-  if (row.status === "done") {
-    throw new FieldError(null, "This is already paid. Undo the payment first to change it.");
-  }
+  const found = await moneyTransaction(userId, async (m) => {
+    const repo = m.getRepository<PlannedExpense>("PlannedExpense");
+    const row = await repo.findOne({ where: { id, userId, status: In(["pending", "done"]) } });
+    if (!row) return false;
+    if (row.status === "done") {
+      throw new FieldError(null, "This is already paid. Undo the payment first to change it.");
+    }
 
-  if (row.account !== input.account) {
-    await assertOwnAccounts((await getDataSource()).manager, userId, [input.account]);
-  }
-  const changes: Partial<PlannedExpense> = {
-    title: input.title,
-    amount: input.amount,
-    category: input.category,
-    account: input.account,
-  };
-  // A repeating occurrence keeps its day (moving it would make the
-  // template create a new one on the old day). One-time items can move.
-  if (!row.recurringExpenseId && input.dueDate) {
-    changes.dueDate = input.dueDate;
-    changes.chapter = chapterOf(input.dueDate);
-  }
-  // update() is one UPDATE. save() would re-read the row and wrap it in a
-  // transaction first: 4 trips to the database instead of 1.
-  await repo.update({ id, userId }, changes);
-  return getPlanned(userId, id);
+    if (row.account !== input.account) await assertOwnAccounts(m, userId, [input.account]);
+    const changes: Partial<PlannedExpense> = {
+      title: input.title,
+      amount: input.amount,
+      category: input.category,
+      account: input.account,
+    };
+    // A repeating occurrence keeps its day (moving it would make the
+    // template create a new one on the old day). One-time items can move.
+    if (!row.recurringExpenseId && input.dueDate) {
+      changes.dueDate = input.dueDate;
+      changes.chapter = chapterOf(input.dueDate);
+    }
+    // update() is one UPDATE (save() would re-read the row first).
+    // status = pending in the WHERE too: belt and braces.
+    await repo.update({ id, userId, status: "pending" }, changes);
+    return true;
+  });
+  return found ? getPlanned(userId, id) : null;
 }
 
 // Delete ONE occurrence. A repeating one is only hidden ("skipped"),
@@ -326,14 +338,21 @@ export async function updateRecurring(
     if (template.account !== input.account) await assertOwnAccounts(m, userId, [input.account]);
 
     const frequencyChanged = template.frequency !== input.frequency;
+    const resumed = !template.active && input.active;
     repo.merge(template, input);
+    // A new schedule starts today: no occurrences for days already gone.
+    if (frequencyChanged || resumed) template.scheduleFrom = today;
     await repo.save(template);
 
     const future = { recurringExpenseId: id, userId, dueDate: MoreThanOrEqual(today) };
-    if (frequencyChanged || !input.active) {
-      // Remove future occurrences; they are re-created with the new
-      // schedule (or not at all while paused).
+    if (frequencyChanged) {
+      // The old days no longer apply: remove future occurrences (deleted
+      // ones too) and let the new schedule create its own.
       await plannedRepo.delete({ ...future, status: In(["pending", "skipped"]) });
+    } else if (!input.active) {
+      // Paused: remove what is still to pay. "skipped" rows stay, so an
+      // occurrence you deleted doesn't come back when you resume.
+      await plannedRepo.delete({ ...future, status: "pending" });
     } else {
       await plannedRepo.update(
         { ...future, status: "pending" },

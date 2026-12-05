@@ -35,6 +35,10 @@ export function LoginForm() {
     });
 
     if (result?.error) {
+      if (result.code === "rate_limited") {
+        setServerError("Too many failed attempts. Wait 15 minutes and try again.");
+        return;
+      }
       // Same message for "no such email" and "wrong password" on purpose:
       // we don't want to tell attackers which emails are registered.
       setServerError("Invalid email or password");

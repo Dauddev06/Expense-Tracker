@@ -2,6 +2,7 @@
 import { isSpendingAccount, type SpendingAccount } from "@/lib/accounts";
 import { FUTURE_DAY_MESSAGE, amountError, readAmount } from "@/lib/input-helpers";
 import { isDateString, isFutureDate } from "@/lib/dates";
+import { isCategory } from "@/lib/categories";
 
 export type SpendingInput = {
   title: string;
@@ -27,6 +28,8 @@ export function parseSpendingInput(body: unknown): ParseResult {
     typeof b.note === "string" && b.note.trim() ? b.note.trim() : null;
   // Older clients don't send an account: treat that as "current".
   const account = b.account === undefined ? "current" : b.account;
+  // Older clients don't send a category: those spendings are "other".
+  const category = b.category === undefined || b.category === "" ? "other" : b.category;
 
   if (title.length < 1) fieldErrors.title = ["Please say what it was for"];
   if (title.length > 120) fieldErrors.title = ["Keep it under 120 characters"];
@@ -37,6 +40,7 @@ export function parseSpendingInput(body: unknown): ParseResult {
   else if (isFutureDate(spentOn)) fieldErrors.spentOn = [FUTURE_DAY_MESSAGE];
   if (!isSpendingAccount(account))
     fieldErrors.account = ["Pick where the money came from"];
+  if (!isCategory(category)) fieldErrors.category = ["Pick a category"];
 
   if (Object.keys(fieldErrors).length > 0)
     return { success: false, fieldErrors };
@@ -45,9 +49,7 @@ export function parseSpendingInput(body: unknown): ParseResult {
     data: {
       title,
       amount,
-      // Categories were removed from the app (the title says what it was
-      // for). The database column stays, so every new row gets "other".
-      category: "other",
+      category: category as string,
       spentOn,
       note,
       account: account as SpendingAccount,

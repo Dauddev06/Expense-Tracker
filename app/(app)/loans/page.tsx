@@ -6,87 +6,88 @@ import { formatMoney } from "@/lib/constants";
 import { friendlyDateInline, todayString } from "@/lib/dates";
 import { EmptyState } from "@/components/empty-state";
 import { Icon } from "@/components/icons";
-import { PageHeader } from "@/components/page-header";
 import { PersonAvatar } from "@/components/person-avatar";
-import { StatCard } from "@/components/stat-card";
 
-function LoanRow({ loan, today }: { loan: LoanDTO; today: string }) {
+// One card per loan: who, how much is left, how much came back so far.
+function LoanCard({ loan, today }: { loan: LoanDTO; today: string }) {
   const settled = loan.status === "settled";
+  const given = loan.direction === "given";
   const progress = Math.min(100, Math.round((loan.paid / loan.amount) * 100));
+  const payments = loan.payments.length;
   return (
-    <li>
-      <Link href={`/loans/${loan.id}`} className="list-row -mx-2 rounded-xl px-2 hover:bg-surface-2">
+    <li className="card p-4 sm:p-5">
+      <Link href={`/loans/${loan.id}`} className="-m-1 flex items-center gap-3 rounded-2xl p-1 hover:bg-surface-2">
         <PersonAvatar
           name={loan.personName}
-          tone={loan.direction === "given" ? "bg-positive-soft text-positive" : "bg-negative-soft text-negative"}
+          size="lg"
+          tone={given ? "bg-brand-soft text-brand-ink" : "bg-negative-soft text-negative"}
         />
         <span className="min-w-0 flex-1">
-          <span className="row-title block">{loan.personName}</span>
-          <span className="row-meta block">
-            {settled ? "Fully paid back" : `${formatMoney(loan.paid)} of ${formatMoney(loan.amount)} paid back`} ·
-            since {friendlyDateInline(loan.startedOn, today)}
+          <span className="block truncate text-[15px] font-semibold text-ink">{loan.personName}</span>
+          <span className={`block text-xs font-medium ${settled ? "text-muted" : given ? "text-positive" : "text-negative"}`}>
+            {settled ? "Settled" : given ? "Owes you" : "You owe"} · {given ? "lent" : "borrowed"}{" "}
+            {friendlyDateInline(loan.startedOn, today)}
           </span>
-          {!settled && (
-            <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-tile" aria-hidden="true">
-              <span className="block h-full rounded-full bg-positive-solid" style={{ width: `${progress}%` }} />
-            </span>
-          )}
         </span>
-        <span className="text-right">
-          <span className="block font-semibold whitespace-nowrap text-ink tabular-nums">
-            {formatMoney(settled ? loan.amount : loan.outstanding)}
-          </span>
-          <span className="block text-xs text-muted">{settled ? "settled" : "left"}</span>
-        </span>
+        <span className="amount text-base text-ink">{formatMoney(settled ? loan.amount : loan.outstanding)}</span>
       </Link>
+      {!settled && (
+        <>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-tile" aria-hidden="true">
+            <div
+              className={`h-full rounded-full ${given ? "bg-positive-solid" : "bg-negative-solid/70"}`}
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <div className="mt-2.5 flex items-center justify-between gap-3">
+            <p className="text-xs text-muted">
+              {loan.paid > 0
+                ? `${formatMoney(loan.paid)} of ${formatMoney(loan.amount)} ${given ? "back" : "repaid"}${
+                    payments ? ` · ${payments} ${payments === 1 ? "payment" : "payments"}` : ""
+                  }`
+                : given
+                  ? "Nothing back yet"
+                  : "Nothing repaid yet"}
+            </p>
+            <Link
+              href={`/loans/${loan.id}#pay-title`}
+              className={given ? "btn-secondary min-h-9 rounded-full px-3 text-xs" : "btn-primary min-h-9 rounded-full px-3 text-xs"}
+            >
+              {given ? "Got money back" : "Repay"}
+            </Link>
+          </div>
+        </>
+      )}
     </li>
   );
 }
 
-function LoanSection({ title, empty, loans, today }: { title: string; empty: string; loans: LoanDTO[]; today: string }) {
-  return (
-    <section className="card">
-      <div className="card-header">
-        <h2 className="card-title">{title}</h2>
-        <span className="row-meta">{loans.length}</span>
-      </div>
-      {loans.length === 0 ? (
-        <p className="text-muted">{empty}</p>
-      ) : (
-        <ul className="-my-3 divide-y divide-line-soft">
-          {loans.map((loan) => (
-            <LoanRow key={loan.id} loan={loan} today={today} />
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-
 export const metadata = { title: "Loans" };
-export default async function LoansPage() {
+export default async function LoansPage({ searchParams }: PageProps<"/loans">) {
+  const { tab } = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
   const loans = await listLoans(user.id);
   const totals = summarizeLoans(loans);
   const today = todayString();
-  const owedToMe = loans.filter((l) => l.direction === "given" && l.status === "open");
-  const iOwe = loans.filter((l) => l.direction === "taken" && l.status === "open");
+  const open = loans.filter((l) => l.status === "open");
   const settled = loans.filter((l) => l.status === "settled");
+  const showSettled = tab === "settled";
+  const shown = showSettled ? settled : open;
+  const people = (list: LoanDTO[]) => new Set(list.map((l) => l.personName.trim().toLowerCase())).size;
+  const owedToMe = open.filter((l) => l.direction === "given");
+  const iOwe = open.filter((l) => l.direction === "taken");
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Loans"
-        description="Money you lent to people, or borrowed from them."
-        action={
-          <Link href="/loans/new" className="btn-primary">
-            Add a loan
-          </Link>
-        }
-      />
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="page-title">Loans</h1>
+        <Link href="/loans/new" className="btn-primary">
+          <Icon name="plus" className="size-4" />
+          New loan
+        </Link>
+      </div>
 
       {loans.length === 0 ? (
         <EmptyState
@@ -98,25 +99,53 @@ export default async function LoansPage() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3">
-            <StatCard label="People owe me" value={formatMoney(totals.owedToMe)} tone="in" />
-            <StatCard label="I owe people" value={formatMoney(totals.iOwe)} tone="out" />
+            <div className="rounded-[20px] bg-positive-soft p-4">
+              <p className="text-xs font-medium text-positive">People owe you</p>
+              <p className="amount mt-1 text-2xl text-ink">{formatMoney(totals.owedToMe)}</p>
+              <p className="mt-0.5 text-xs text-positive">
+                {people(owedToMe)} {people(owedToMe) === 1 ? "person" : "people"}
+              </p>
+            </div>
+            <div className="rounded-[20px] bg-negative-soft p-4">
+              <p className="text-xs font-medium text-negative">You owe</p>
+              <p className="amount mt-1 text-2xl text-ink">{formatMoney(totals.iOwe)}</p>
+              <p className="mt-0.5 text-xs text-negative">
+                {people(iOwe)} {people(iOwe) === 1 ? "person" : "people"}
+              </p>
+            </div>
           </div>
 
-          <LoanSection title="People owe me" empty="Nobody owes you money right now." loans={owedToMe} today={today} />
-          <LoanSection title="I owe people" empty="You don't owe anyone right now." loans={iOwe} today={today} />
+          <nav aria-label="Which loans" className="flex rounded-full bg-tile p-1">
+            <Link
+              href="/loans"
+              aria-current={!showSettled ? "page" : undefined}
+              className={`flex min-h-10 flex-1 items-center justify-center rounded-full text-sm ${
+                !showSettled ? "bg-surface font-semibold text-ink shadow-sm" : "text-muted"
+              }`}
+            >
+              Open ({open.length})
+            </Link>
+            <Link
+              href="/loans?tab=settled"
+              aria-current={showSettled ? "page" : undefined}
+              className={`flex min-h-10 flex-1 items-center justify-center rounded-full text-sm ${
+                showSettled ? "bg-surface font-semibold text-ink shadow-sm" : "text-muted"
+              }`}
+            >
+              Settled ({settled.length})
+            </Link>
+          </nav>
 
-          {settled.length > 0 && (
-            <details className="card group">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between">
-                <span className="card-title">Paid back ({settled.length})</span>
-                <Icon name="chevron-down" className="size-5 text-muted transition group-open:rotate-180" />
-              </summary>
-              <ul className="mt-2 divide-y divide-line-soft">
-                {settled.map((loan) => (
-                  <LoanRow key={loan.id} loan={loan} today={today} />
-                ))}
-              </ul>
-            </details>
+          {shown.length === 0 ? (
+            <p className="card text-center text-muted">
+              {showSettled ? "No settled loans yet." : "No open loans. Nobody owes anybody."}
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {shown.map((loan) => (
+                <LoanCard key={loan.id} loan={loan} today={today} />
+              ))}
+            </ul>
           )}
         </>
       )}

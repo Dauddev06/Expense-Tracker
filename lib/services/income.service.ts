@@ -8,7 +8,7 @@ import type { IncomeInput, ReceiveInput, SavingsChoice } from "@/lib/income-inpu
 import { assertAllNonNegative, moneyTransaction } from "./balance.service";
 import { assertOwnAccounts } from "./savings-account.service";
 import { readSettings } from "./settings.service";
-import { currentChapter } from "@/lib/dates";
+import { chapterLabel, chapterStart, currentChapter } from "@/lib/dates";
 import { FieldError } from "./errors";
 
 export type IncomeDTO = {
@@ -101,7 +101,32 @@ async function applySavings(m: EntityManager, income: Income, choice: SavingsCho
   income.savingsAccountApplied = pick.percent > 0 ? pick.account : null;
 }
 
+// Money for October can't arrive before October starts. (If it could, the
+// dashboard would count it in October while the accounts count it earlier.)
+function assertReceivedInChapter(income: Income, receivedOn: string) {
+  if (receivedOn < chapterStart(income.chapter)) {
+    throw new FieldError(
+      "receivedOn",
+      `This is ${chapterLabel(income.chapter)} income, so it can't be received before ${chapterLabel(income.chapter)} starts.`,
+    );
+  }
+}
+
+// The savings account chosen when it was first received may have been
+// closed since: then its part goes to the built-in Savings instead.
+async function keepSavingsAccountOpen(m: EntityManager, income: Income) {
+  const key = income.savingsAccountApplied;
+  if (!key) return;
+  try {
+    await assertOwnAccounts(m, income.userId, [key as AccountId], "savingsAccount");
+  } catch (err) {
+    if (!(err instanceof FieldError)) throw err;
+    income.savingsAccountApplied = "savings";
+  }
+}
+
 async function markReceived(m: EntityManager, income: Income, receivedOn: string, savings: SavingsChoice | null) {
+  assertReceivedInChapter(income, receivedOn);
   // Save the %s used today, so a later change in Settings never rewrites history
   const { sadqaPercent } = await readSettings(m, income.userId);
   income.status = "received";
@@ -211,7 +236,9 @@ export async function updateIncome(
       // Keep the %s that were used when it was first received
       // (unless a new savings choice was sent)
       income.receivedOn = input.receivedOn;
+      assertReceivedInChapter(income, input.receivedOn!);
       if (input.savings) await applySavings(m, income, input.savings);
+      else await keepSavingsAccountOpen(m, income);
       await repo.save(income);
       await writeIncomeEntries(m, income);
     } else if (!wasReceived && input.received) {
