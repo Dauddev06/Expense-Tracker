@@ -8,7 +8,13 @@ import { getDailySpending, getDueItems } from "@/lib/services/insights.service";
 import { listLoans, summarizeLoans } from "@/lib/services/loan.service";
 import { formatMoney } from "@/lib/constants";
 import { accountLabel } from "@/lib/accounts";
-import { chapterLabel, currentChapter, friendlyDate, readChapterParam, todayString } from "@/lib/dates";
+import {
+  chapterLabel,
+  currentChapter,
+  friendlyDate,
+  readChapterParam,
+  todayString,
+} from "@/lib/dates";
 import { BalanceCards } from "@/components/balance-cards";
 import { ChapterNav } from "@/components/chapter-nav";
 import { DueList } from "@/components/due-list";
@@ -20,7 +26,9 @@ export const metadata = { title: "Dashboard" };
 // The Dashboard is the month at a glance ("chapter"): all your money, how
 // it changed since the 1st, what you spent day by day, each account, what's
 // still to pay and who owes whom.
-export default async function DashboardPage({ searchParams }: PageProps<"/home">) {
+export default async function DashboardPage({
+  searchParams,
+}: PageProps<"/home">) {
   const { chapter: chapterParam } = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
@@ -34,7 +42,11 @@ export default async function DashboardPage({ searchParams }: PageProps<"/home">
   const [hasStarted, [d, due], daily, loans] = await Promise.all([
     hasOpeningBalances(user.id),
     getDashboard(user.id, chapter).then(
-      async (dash) => [dash, isThisMonth ? await getDueItems(user.id, chapter, 4) : []] as const,
+      async (dash) =>
+        [
+          dash,
+          isThisMonth ? await getDueItems(user.id, chapter, 4) : [],
+        ] as const,
     ),
     getDailySpending(user.id, chapter),
     listLoans(user.id),
@@ -62,15 +74,24 @@ export default async function DashboardPage({ searchParams }: PageProps<"/home">
 
       {/* 1. All your money, big */}
       <section aria-labelledby="total-title">
-        <h1 id="total-title" className="text-xs font-semibold tracking-[0.08em] text-muted uppercase">
-          {isThisMonth ? "All your money today" : `All your money at the end of ${monthName}`}
+        <h1
+          id="total-title"
+          className="text-xs font-semibold tracking-[0.08em] text-muted uppercase"
+        >
+          {isThisMonth
+            ? "All your money today"
+            : `All your money at the end of ${monthName}`}
         </h1>
         <p className="big-number mt-2 text-ink">
           {formatMoney(d.total).replace("PKR ", "")}
-          <span className="ml-2 align-middle text-lg font-medium tracking-normal text-muted">PKR</span>
+          <span className="ml-2 align-middle text-lg font-medium tracking-normal text-muted">
+            PKR
+          </span>
         </p>
         <p className="mt-2 text-sm">
-          <span className={`font-semibold ${change >= 0 ? "text-positive" : "text-negative"}`}>
+          <span
+            className={`font-semibold ${change >= 0 ? "text-positive" : "text-negative"}`}
+          >
             {change >= 0 ? "▲" : "▼"} {formatMoney(Math.abs(change))}
           </span>
           <span className="text-muted"> since 1 {monthName.slice(0, 3)}</span>
@@ -78,20 +99,42 @@ export default async function DashboardPage({ searchParams }: PageProps<"/home">
         <div className="mt-4 grid grid-cols-3 gap-2">
           <div className="tile px-3 py-2.5">
             <p className="text-[11px] font-medium text-muted">Income</p>
-            <p className="amount mt-0.5 text-[15px] text-positive">+{formatMoney(d.income.received)}</p>
+            <p className="amount mt-0.5 text-[15px] text-positive">
+              +{formatMoney(d.income.received)}
+            </p>
             {d.income.expected > d.income.received && (
               <p className="truncate text-[11px] text-muted">
-                {formatMoney(d.income.expected - d.income.received).replace("PKR ", "")} to come
+                {formatMoney(d.income.expected - d.income.received).replace(
+                  "PKR ",
+                  "",
+                )}{" "}
+                to come
               </p>
             )}
           </div>
-          <a href="#added-title" className="tile px-3 py-2.5 transition hover:ring-brand/40">
+          <Link
+            href={d.added.items.length ? "#added-title" : "/money/add"}
+            className="tile px-3 py-2.5 transition hover:ring-brand/40"
+          >
             <p className="text-[11px] font-medium text-muted">Money added</p>
-            <p className="amount mt-0.5 text-[15px] text-positive">+{formatMoney(d.added.total)}</p>
-          </a>
-          <Link href={`/expected${isThisMonth ? "" : `?chapter=${chapter}`}`} className="tile px-3 py-2.5 transition hover:ring-brand/40">
+            {d.added.total > 0 ? (
+              <p className="amount mt-0.5 text-[15px] text-positive">
+                +{formatMoney(d.added.total)}
+              </p>
+            ) : (
+              <p className="mt-0.5 text-[13px] font-medium text-brand-ink">
+                + Add
+              </p>
+            )}
+          </Link>
+          <Link
+            href={`/expected${isThisMonth ? "" : `?chapter=${chapter}`}`}
+            className="tile px-3 py-2.5 transition hover:ring-brand/40"
+          >
             <p className="text-[11px] font-medium text-muted">Still to pay</p>
-            <p className="amount mt-0.5 text-[15px] text-warning">{formatMoney(d.toPay.stillToPay)}</p>
+            <p className="amount mt-0.5 text-[15px] text-warning">
+              {formatMoney(d.toPay.stillToPay)}
+            </p>
           </Link>
         </div>
       </section>
@@ -102,14 +145,21 @@ export default async function DashboardPage({ searchParams }: PageProps<"/home">
           <h2 id="spent-title" className="card-title">
             Spent in {monthName}
           </h2>
-          <Link href={`/spendings${isThisMonth ? "" : `?chapter=${chapter}`}`} className="amount text-[15px] text-negative hover:underline">
+          <Link
+            href={`/spendings${isThisMonth ? "" : `?chapter=${chapter}`}`}
+            className="amount text-[15px] text-negative hover:underline"
+          >
             {formatMoney(d.spending.total)}
           </Link>
         </div>
         <SpendChart days={daily} chapter={chapter} today={today} />
         <p className="mt-3 text-xs text-muted">
-          About {formatMoney(Math.round(d.spending.total / Math.max(daysSoFar, 1)))} a day
-          {isThisMonth ? ` · ${formatMoney(daily[daysSoFar - 1] ?? 0)} today` : ""}
+          About{" "}
+          {formatMoney(Math.round(d.spending.total / Math.max(daysSoFar, 1)))} a
+          day
+          {isThisMonth
+            ? ` · ${formatMoney(daily[daysSoFar - 1] ?? 0)} today`
+            : ""}
         </p>
       </section>
 
@@ -125,7 +175,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/home">
         </div>
         <BalanceCards
           chapter={isThisMonth ? undefined : chapter}
-          cards={d.accounts.map((info) => ({ info, balance: chapterOf(d.ledger, info.value).closing }))}
+          cards={d.accounts.map((info) => ({
+            info,
+            balance: chapterOf(d.ledger, info.value).closing,
+          }))}
         />
       </section>
 
@@ -137,14 +190,19 @@ export default async function DashboardPage({ searchParams }: PageProps<"/home">
               Due soon
             </h2>
             <Link href="/expected" className="btn-link -mr-3">
-              {d.toPay.pendingCount > 0 ? `${formatMoney(d.toPay.stillToPay)} left` : "All bills"}
+              {d.toPay.pendingCount > 0
+                ? `${formatMoney(d.toPay.stillToPay)} left`
+                : "All bills"}
             </Link>
           </div>
           {due.length === 0 ? (
             <p className="flex items-center gap-2 text-sm text-muted">
               <Icon name="check-circle" className="size-4 text-positive" />
               Nothing left to pay this month.{" "}
-              <Link href="/expected/new" className="font-medium text-brand-ink underline">
+              <Link
+                href="/expected/new"
+                className="font-medium text-brand-ink underline"
+              >
                 Plan a bill
               </Link>
             </p>
@@ -156,13 +214,23 @@ export default async function DashboardPage({ searchParams }: PageProps<"/home">
 
       {/* 5. Loans: who owes whom */}
       <section aria-label="Loans" className="grid grid-cols-2 gap-3">
-        <Link href="/loans" className="rounded-[18px] bg-positive-soft p-4 transition hover:brightness-[0.98]">
+        <Link
+          href="/loans"
+          className="rounded-[18px] bg-positive-soft p-4 transition hover:brightness-[0.98]"
+        >
           <p className="text-xs font-medium text-positive">People owe you</p>
-          <p className="amount mt-1 text-xl text-ink">{formatMoney(owed.owedToMe)}</p>
+          <p className="amount mt-1 text-xl text-ink">
+            {formatMoney(owed.owedToMe)}
+          </p>
         </Link>
-        <Link href="/loans" className="rounded-[18px] bg-negative-soft p-4 transition hover:brightness-[0.98]">
+        <Link
+          href="/loans"
+          className="rounded-[18px] bg-negative-soft p-4 transition hover:brightness-[0.98]"
+        >
           <p className="text-xs font-medium text-negative">You owe</p>
-          <p className="amount mt-1 text-xl text-ink">{formatMoney(owed.iOwe)}</p>
+          <p className="amount mt-1 text-xl text-ink">
+            {formatMoney(owed.iOwe)}
+          </p>
         </Link>
       </section>
 
@@ -173,21 +241,30 @@ export default async function DashboardPage({ searchParams }: PageProps<"/home">
             <h2 id="biggest-title" className="card-title">
               Biggest spendings
             </h2>
-            <Link href={`/spendings${isThisMonth ? "" : `?chapter=${chapter}`}`} className="btn-link -mr-3">
+            <Link
+              href={`/spendings${isThisMonth ? "" : `?chapter=${chapter}`}`}
+              className="btn-link -mr-3"
+            >
               See all
             </Link>
           </div>
           <ul className="-my-1 divide-y divide-line-soft">
             {d.spending.biggest.slice(0, 3).map((s) => (
               <li key={s.id}>
-                <Link href={`/spendings/${s.id}`} className="list-row min-h-14 rounded-xl hover:bg-surface-2">
+                <Link
+                  href={`/spendings/${s.id}`}
+                  className="list-row min-h-14 rounded-xl hover:bg-surface-2"
+                >
                   <span className="min-w-0 flex-1">
                     <span className="row-title block truncate">{s.title}</span>
                     <span className="row-meta block">
-                      {friendlyDate(s.spentOn, today)} · {accountLabel(s.account, d.accounts)}
+                      {friendlyDate(s.spentOn, today)} ·{" "}
+                      {accountLabel(s.account, d.accounts)}
                     </span>
                   </span>
-                  <span className="amount money-out">−{formatMoney(s.amount)}</span>
+                  <span className="amount money-out">
+                    −{formatMoney(s.amount)}
+                  </span>
                 </Link>
               </li>
             ))}
@@ -195,39 +272,46 @@ export default async function DashboardPage({ searchParams }: PageProps<"/home">
         </section>
       )}
 
-      {/* 7. Money added by hand this month (not income) */}
-      <section aria-labelledby="added-title" className="card scroll-mt-20">
-        <div className="card-header mb-2">
-          <div>
-            <h2 id="added-title" className="card-title">
-              Money added in {monthName}
-            </h2>
-            <p className="row-meta">On top of income</p>
+      {/* 7. Money added by hand this month (not income). Hidden when empty:
+          the "Money added" tile above links to the form instead. */}
+      {d.added.items.length > 0 && (
+        <section aria-labelledby="added-title" className="card scroll-mt-20">
+          <div className="card-header mb-2">
+            <div>
+              <h2 id="added-title" className="card-title">
+                Money added in {monthName}
+              </h2>
+              <p className="row-meta">On top of income</p>
+            </div>
+            <Link href="/money/add" className="btn-link -mr-3">
+              Add money
+            </Link>
           </div>
-          <Link href="/money/add" className="btn-link -mr-3">
-            Add money
-          </Link>
-        </div>
-        {d.added.items.length === 0 ? (
-          <p className="text-sm text-muted">No money added in {month} other than income.</p>
-        ) : (
           <ul className="-my-1 divide-y divide-line-soft">
             {d.added.items.map((e) => (
               <li key={e.id}>
-                <Link href={`/movements/${e.id}`} className="list-row min-h-14 rounded-xl hover:bg-surface-2">
+                <Link
+                  href={`/movements/${e.id}`}
+                  className="list-row min-h-14 rounded-xl hover:bg-surface-2"
+                >
                   <span className="min-w-0 flex-1">
-                    <span className="row-title block truncate">{e.note ?? "Added money"}</span>
+                    <span className="row-title block truncate">
+                      {e.note ?? "Added money"}
+                    </span>
                     <span className="row-meta block">
-                      {friendlyDate(e.occurredOn, today)} · into {accountLabel(e.toAccount!, d.accounts)}
+                      {friendlyDate(e.occurredOn, today)} · into{" "}
+                      {accountLabel(e.toAccount!, d.accounts)}
                     </span>
                   </span>
-                  <span className="amount money-in">+{formatMoney(e.amount)}</span>
+                  <span className="amount money-in">
+                    +{formatMoney(e.amount)}
+                  </span>
                 </Link>
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

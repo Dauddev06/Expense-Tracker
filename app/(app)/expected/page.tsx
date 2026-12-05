@@ -12,7 +12,13 @@ import { getUserAccounts } from "@/lib/services/savings-account.service";
 import { getBalances } from "@/lib/services/balance.service";
 import { formatMoney } from "@/lib/constants";
 import { accountLabel, balanceOf, type AccountId } from "@/lib/accounts";
-import { addDays, chapterLabel, currentChapter, readChapterParam, todayString } from "@/lib/dates";
+import {
+  addDays,
+  chapterLabel,
+  currentChapter,
+  readChapterParam,
+  todayString,
+} from "@/lib/dates";
 import { ChapterNav } from "@/components/chapter-nav";
 import { EmptyState } from "@/components/empty-state";
 import { PaidList, PendingList } from "@/components/planned-list";
@@ -28,7 +34,9 @@ function mondayOf(date: string): string {
 }
 
 export const metadata = { title: "Bills & expected" };
-export default async function ExpectedPage({ searchParams }: PageProps<"/expected">) {
+export default async function ExpectedPage({
+  searchParams,
+}: PageProps<"/expected">) {
   const { chapter: chapterParam } = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
@@ -50,20 +58,34 @@ export default async function ExpectedPage({ searchParams }: PageProps<"/expecte
   const summary = summarizePlanned([...items, ...carried]);
   const allPending = [...carried, ...pending];
   const totalCount = items.length + carried.length;
-  const paidShare = summary.total > 0 ? Math.round((summary.paid / summary.total) * 100) : 0;
+  const paidShare =
+    summary.total > 0 ? Math.round((summary.paid / summary.total) * 100) : 0;
 
   // Can each account cover what is still to be paid from it?
   const owedPerAccount = new Map<AccountId, number>();
-  for (const p of allPending) owedPerAccount.set(p.account, (owedPerAccount.get(p.account) ?? 0) + p.amount);
+  for (const p of allPending)
+    owedPerAccount.set(
+      p.account,
+      (owedPerAccount.get(p.account) ?? 0) + p.amount,
+    );
   const short = [...owedPerAccount.entries()]
-    .map(([account, owed]) => ({ account, missing: Math.round((owed - balanceOf(balances, account)) * 100) / 100 }))
+    .map(([account, owed]) => ({
+      account,
+      missing: Math.round((owed - balanceOf(balances, account)) * 100) / 100,
+    }))
     .filter((s) => s.missing > 0);
 
   // Group what's left: late, this week, later
   const weekEnd = addDays(today, 6);
-  const overdue = isThisMonth ? allPending.filter((p) => p.dueDate < today) : [];
-  const thisWeek = isThisMonth ? allPending.filter((p) => p.dueDate >= today && p.dueDate <= weekEnd) : [];
-  const later = isThisMonth ? allPending.filter((p) => p.dueDate > weekEnd) : pending;
+  const overdue = isThisMonth
+    ? allPending.filter((p) => p.dueDate < today)
+    : [];
+  const thisWeek = isThisMonth
+    ? allPending.filter((p) => p.dueDate >= today && p.dueDate <= weekEnd)
+    : [];
+  const later = isThisMonth
+    ? allPending.filter((p) => p.dueDate > weekEnd)
+    : pending;
 
   // The week strip: a dot on each day that has a bill
   const monday = mondayOf(today);
@@ -77,18 +99,38 @@ export default async function ExpectedPage({ searchParams }: PageProps<"/expecte
       : onDay.length > 0
         ? "bg-positive-solid"
         : "";
-    return { name, date, day: Number(date.slice(8, 10)), dot, count: onDay.length };
+    return {
+      name,
+      date,
+      day: Number(date.slice(8, 10)),
+      dot,
+      count: onDay.length,
+    };
   });
 
-  const group = (id: string, title: string, list: PlannedDTO[], tone = "text-muted") =>
+  const group = (
+    id: string,
+    title: string,
+    list: PlannedDTO[],
+    tone = "text-muted",
+  ) =>
     list.length > 0 && (
       <section aria-labelledby={id} className="space-y-2">
         <h2 id={id} className={`group-label ${tone}`}>
           <span>{title}</span>
-          <span className="amount">{formatMoney(list.reduce((s, p) => s + p.amount, 0))}</span>
+          <span className="amount">
+            {formatMoney(list.reduce((s, p) => s + p.amount, 0))}
+          </span>
         </h2>
-        <div className={`card py-4 sm:py-4 ${tone === "text-negative" ? "ring-negative/30" : ""}`}>
-          <PendingList items={list} balances={balances} today={today} accounts={accounts} />
+        <div
+          className={`card py-4 sm:py-4 ${tone === "text-negative" ? "ring-negative/30" : ""}`}
+        >
+          <PendingList
+            items={list}
+            balances={balances}
+            today={today}
+            accounts={accounts}
+          />
         </div>
       </section>
     );
@@ -97,19 +139,19 @@ export default async function ExpectedPage({ searchParams }: PageProps<"/expecte
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="page-title">Bills &amp; expected</h1>
-        <div className="flex items-center gap-2">
-          <Link href="/expected/recurring" className="btn-link">
-            <Icon name="repeat" className="size-4" />
-            Repeating
-          </Link>
-          <Link href={`/expected/new?chapter=${chapter}`} className="btn-primary">
-            <Icon name="plus" className="size-4" />
-            Add
-          </Link>
-        </div>
+        <Link href={`/expected/new?chapter=${chapter}`} className="btn-primary">
+          <Icon name="plus" className="size-4" />
+          Add bill
+        </Link>
       </div>
 
-      <ChapterNav chapter={chapter} basePath="/expected" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ChapterNav chapter={chapter} basePath="/expected" />
+        <Link href="/expected/recurring" className="btn-link -mr-3">
+          <Icon name="repeat" className="size-4" />
+          Repeating
+        </Link>
+      </div>
 
       {totalCount === 0 ? (
         <EmptyState
@@ -129,7 +171,9 @@ export default async function ExpectedPage({ searchParams }: PageProps<"/expecte
                 {allPending.length} of {totalCount} left
               </p>
             </div>
-            <p className="amount mt-1 text-[32px] text-ink">{formatMoney(summary.stillToPay)}</p>
+            <p className="amount mt-1 text-[32px] text-ink">
+              {formatMoney(summary.stillToPay)}
+            </p>
             <div
               className="mt-3 h-2 overflow-hidden rounded-full bg-tile"
               role="progressbar"
@@ -138,16 +182,29 @@ export default async function ExpectedPage({ searchParams }: PageProps<"/expecte
               aria-valuemin={0}
               aria-valuemax={100}
             >
-              <div className="h-full rounded-full bg-brand" style={{ width: `${paidShare}%` }} />
+              <div
+                className="h-full rounded-full bg-brand"
+                style={{ width: `${paidShare}%` }}
+              />
             </div>
             <p className="mt-2 text-xs text-muted">
               {formatMoney(summary.paid)} of {formatMoney(summary.total)} paid
             </p>
             {isThisMonth && allPending.length > 0 && (
-              <p className={`mt-3 flex items-center gap-1.5 text-sm font-medium ${short.length ? "text-warning" : "text-positive"}`}>
-                <Icon name={short.length ? "alert" : "check-circle"} className="size-4" />
+              <p
+                className={`mt-3 flex items-center gap-1.5 text-sm font-medium ${short.length ? "text-warning" : "text-positive"}`}
+              >
+                <Icon
+                  name={short.length ? "alert" : "check-circle"}
+                  className="size-4"
+                />
                 {short.length
-                  ? short.map((s) => `${accountLabel(s.account, accounts)} is ${formatMoney(s.missing)} short`).join(" · ")
+                  ? short
+                      .map(
+                        (s) =>
+                          `${accountLabel(s.account, accounts)} is ${formatMoney(s.missing)} short`,
+                      )
+                      .join(" · ")
                   : "Your accounts can cover all of it"}
               </p>
             )}
@@ -165,10 +222,18 @@ export default async function ExpectedPage({ searchParams }: PageProps<"/expecte
                     }`}
                   >
                     <span>{d.name}</span>
-                    <span className={`amount text-base ${isToday ? "text-on-brand" : "text-ink"}`}>{d.day}</span>
+                    <span
+                      className={`amount text-base ${isToday ? "text-on-brand" : "text-ink"}`}
+                    >
+                      {d.day}
+                    </span>
                     <span
                       className={`size-1.5 rounded-full ${d.dot || "bg-transparent"}`}
-                      aria-label={d.count ? `${d.count} ${d.count === 1 ? "bill" : "bills"}` : undefined}
+                      aria-label={
+                        d.count
+                          ? `${d.count} ${d.count === 1 ? "bill" : "bills"}`
+                          : undefined
+                      }
                     />
                   </div>
                 );

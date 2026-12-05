@@ -44,9 +44,7 @@ export function PendingList({
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-3">
                   <p className="row-title">{item.title}</p>
-                  <p className="amount text-ink">
-                    {formatMoney(item.amount)}
-                  </p>
+                  <p className="amount text-ink">{formatMoney(item.amount)}</p>
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   {due.late ? (
@@ -58,7 +56,9 @@ export function PendingList({
                     <span className="row-meta">{due.text}</span>
                   )}
                   {accounts && (
-                    <span className="badge bg-tile text-ink-2">From {accountLabel(item.account, accounts)}</span>
+                    <span className="badge bg-tile text-ink-2">
+                      From {accountLabel(item.account, accounts)}
+                    </span>
                   )}
                   {item.frequency && (
                     <span className="badge bg-tile text-ink-2">
@@ -69,17 +69,15 @@ export function PendingList({
                 </div>
               </div>
             </div>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-1">
               <MarkPaidButton item={item} balances={balances} />
               {!compact && (
-                <>
-                  <Link
-                    href={`/expected/${item.id}/edit`}
-                    className="btn-secondary"
-                  >
+                <div className="ml-auto flex items-center">
+                  <Link href={`/expected/${item.id}/edit`} className="btn-link">
                     Edit
                   </Link>
                   <ConfirmAction
+                    variant="link"
                     label="Delete"
                     title={`Delete ${item.title}?`}
                     message={
@@ -92,7 +90,7 @@ export function PendingList({
                     successMessage="Deleted"
                     removesItem
                   />
-                </>
+                </div>
               )}
             </div>
           </OptimisticItem>

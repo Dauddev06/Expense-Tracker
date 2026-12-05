@@ -203,7 +203,7 @@ export default async function InsightsPage() {
                         <span className="mt-0.5 block text-xs font-medium text-positive">Reached. Well done!</span>
                       ) : perMonth > 0 ? (
                         <span className="mt-0.5 block text-xs text-brand-ink">
-                          Put away {formatMoney(perMonth)} a month to make it by {g.targetDate!.slice(0, 7)}
+                          Put away {formatMoney(perMonth)} a month by {chapterLabel(g.targetDate!.slice(0, 7))}
                         </span>
                       ) : null}
                     </span>

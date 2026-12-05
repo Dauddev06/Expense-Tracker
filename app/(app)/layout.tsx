@@ -40,6 +40,9 @@ export default async function AppLayout({
             <Link href="/home" className="mx-3 mt-4 mb-5 rounded-xl px-2 py-1" aria-label="Pocket Manager, go to Dashboard">
               <Brand />
             </Link>
+            <div className="mx-3 mb-4">
+              <FabMenu placement="sidebar" />
+            </div>
             <div className="flex-1 overflow-y-auto px-3">
               <NavLinks />
             </div>
@@ -71,7 +74,6 @@ export default async function AppLayout({
           <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-3 pb-36 sm:px-6 sm:pt-8 lg:px-10 lg:pb-16">
             {children}
           </main>
-          <FabMenu placement="corner" />
           <BottomNav />
         </div>
       </AccountsProvider>
